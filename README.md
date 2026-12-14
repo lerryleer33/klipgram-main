@@ -116,6 +116,8 @@ Buat berkas `.env.local` (lihat contoh pada `.env.example`):
 | :--- | :---: | :--- |
 | `NEXT_PUBLIC_APP_URL` / `APP_URL` | Disarankan | URL dasar publik aplikasi (contoh: `https://klipgram.cloud`) untuk membentuk URL absolut `canonical`, `og:url`, dan `og:image` pada crawler WhatsApp/sosial media. Jika kosong, aplikasi otomatis mendeteksi dari header `x-forwarded-host` / `host`. |
 | `INSTAGRAM_SESSION_ID` | Opsional | Nilai cookie `sessionid` Instagram sisi server untuk membuka akses penuh ke Instagram Story publik ketika Instagram membatasi permintaan anonim. Jangan pernah mengekspos variabel ini ke sisi klien (`NEXT_PUBLIC_`). |
+| `YOUTUBE_IMPORT_SECRET` | Wajib untuk `/api/youtube/audio` | Kata sandi bersama untuk endpoint unduh audio YouTube. Tanpa nilai ini endpoint menjawab `503`. Pemanggil (aplikasi mastering) mengirim nilai yang sama di header `x-klipgram-secret`. |
+| `YTDLP_COOKIES` | Opsional | Path berkas `cookies.txt` di dalam kontainer, dipakai yt-dlp dengan `--cookies`. Isi hanya bila YouTube menampilkan "confirm you're not a bot". Akun pembuat cookies bisa ditandai YouTube, jadi pakai akun khusus. |
 | `GEMINI_API_KEY` | Opsional | Kunci API Gemini apabila dijalankan pada lingkungan applet AI Studio. |
 | `DISABLE_HMR` | Opsional | Setel ke `"true"` hanya jika ingin mematikan *file watcher* HMR pada lingkungan editor terotomasi. |
 
@@ -138,7 +140,18 @@ Buat berkas `.env.local` (lihat contoh pada `.env.example`):
 
 ## Referensi Endpoint API
 
-### 1. `POST /api/instagram`
+### 1. `POST /api/youtube/audio`
+Mengunduh audio satu video YouTube sebagai `m4a` (±128 kbps) memakai `yt-dlp` di server. Dipakai aplikasi master yang tidak punya `yt-dlp`.
+
+- **Header wajib:** `x-klipgram-secret: <YOUTUBE_IMPORT_SECRET>`
+- **Body Permintaan (`application/json`):**
+  ```json
+  { "url": "https://youtu.be/GdHyV01hXXQ" }
+  ```
+- **Respons Sukses (`200 OK`):** berkas `audio/mp4` dengan `Content-Disposition: attachment; filename="youtube-<id>.m4a"`.
+- **Galat:** `401` secret salah, `400` link bukan YouTube, `413` audio lebih dari 150 MB, `499` unduhan dibatalkan, `502` yt-dlp gagal, `503` secret belum di-set.
+
+### 2. `POST /api/instagram`
 Mengekstrak metadata dan daftar media langsung dari tautan publik Instagram.
 
 - **Body Permintaan (`application/json`):**
@@ -174,7 +187,7 @@ Mengekstrak metadata dan daftar media langsung dari tautan publik Instagram.
   ```
 - **Kode Status Error:** `400` (URL tidak valid), `422` (media privat/kedaluwarsa atau Story membutuhkan sesi), `502` (gangguan koneksi ke upstream Instagram).
 
-### 2. `GET /api/proxy`
+### 3. `GET /api/proxy`
 Mengalirkan (*stream*) berkas media dari CDN resmi Instagram ke browser dengan header keamanan dan dukungan unduhan langsung.
 
 - **Parameter Query:**
