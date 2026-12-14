@@ -17,12 +17,21 @@ const isDevelopment = process.env.NODE_ENV === 'development';
 
 export const rateLimitConfigs = {
   /**
-   * YouTube audio downloads are heavy: each one spawns yt-dlp, moves several MB
-   * and talks to YouTube. The budget is shared per IP, and every call from the
-   * mastering app arrives from the same egress IP, so it must stay well above
-   * one user's session.
+   * Calls that carry the right secret. Every one of them arrives from the
+   * mastering app, so they all share one egress IP and this budget must cover
+   * many users at once. The mastering app already limits each of its own users
+   * to 10 downloads per 10 minutes, so this is the outer guard for a leaked
+   * secret, not a per-user limit.
    */
-  youtubeAudio: {
+  youtubeAudioTrusted: {
+    maxRequests: 200,
+    windowMs: 10 * 60 * 1000,
+  },
+  /**
+   * Calls without the secret (wrong or missing). They are refused anyway; this
+   * only stops a flood from reaching the JSON parser and the secret compare.
+   */
+  youtubeAudioUntrusted: {
     maxRequests: isDevelopment ? 40 : 20,
     windowMs: 10 * 60 * 1000,
   },

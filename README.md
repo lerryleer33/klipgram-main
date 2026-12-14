@@ -149,7 +149,10 @@ Mengunduh audio satu video YouTube sebagai `m4a` (±128 kbps) memakai `yt-dlp` d
   { "url": "https://youtu.be/GdHyV01hXXQ" }
   ```
 - **Respons Sukses (`200 OK`):** berkas `audio/mp4` dengan `Content-Disposition: attachment; filename="youtube-<id>.m4a"`.
-- **Batas per IP:** 20 unduhan per 10 menit (40 saat development). Kelebihan menjawab `429` dengan header `Retry-After`. Penghitung disimpan di memori kontainer, jadi restart menghapusnya. Semua panggilan dari aplikasi mastering datang dari satu IP keluar, jadi kuota ini dipakai bersama oleh pengguna aplikasi itu.
+- **Batas per IP, dua kuota terpisah:**
+  - Pemanggil dengan secret benar: **200 per 10 menit per IP**. Semua panggilan dari aplikasi mastering datang dari satu IP keluar, jadi kuota ini sengaja besar. Penerapan batas per pengguna ada di aplikasi mastering (10 per 10 menit per pengguna), sehingga satu pengguna tidak menghabiskan kuota pengguna lain.
+  - Pemanggil tanpa secret atau secret salah: 20 per 10 menit per IP (40 saat development). Kuota ini hanya menghitung permintaan yang ditolak `401`, jadi tidak mengurangi jatah trafik asli dari IP yang sama.
+  - Kelebihan menjawab `429` dengan header `Retry-After`. Penghitung disimpan di memori kontainer, jadi restart menghapusnya.
 - **Galat:** `401` secret salah, `400` link bukan YouTube, `413` audio lebih dari 150 MB, `429` batas per IP, `499` unduhan dibatalkan, `502` yt-dlp gagal, `503` secret belum di-set.
 
 ### 2. `POST /api/instagram`

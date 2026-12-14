@@ -36,29 +36,39 @@ function lastLine(stderr: string): string {
   return error.replace(/^ERROR:\s*/i, '').slice(0, 300);
 }
 
+function tooMany(retryAfter?: number) {
+  return NextResponse.json(
+    { error: 'Batas unduhan tercapai. Coba lagi nanti.' },
+    {
+      status: 429,
+      headers: { 'Retry-After': String(retryAfter ?? 60), 'Cache-Control': 'no-store' },
+    },
+  );
+}
+
 export async function POST(request: NextRequest) {
+  const ip = getClientIP(request);
   const access = checkSecret(request);
+
   if (access === 'unset') {
     return NextResponse.json(
       { error: 'YOUTUBE_IMPORT_SECRET belum di-set di server.' },
       { status: 503 },
     );
   }
+
   if (access === 'denied') {
+    // Only refused calls use this tiny bucket, so it never eats the budget of
+    // real traffic from the same IP.
+    const flood = checkRateLimit(`youtube-audio:anon:${ip}`, rateLimitConfigs.youtubeAudioUntrusted);
+    if (!flood.success) return tooMany(flood.retryAfter);
     return NextResponse.json({ error: 'Secret tidak valid.' }, { status: 401 });
   }
 
-  // The secret may leak, so each IP keeps its own small budget of downloads.
-  const limit = checkRateLimit(`youtube-audio:${getClientIP(request)}`, rateLimitConfigs.youtubeAudio);
-  if (!limit.success) {
-    return NextResponse.json(
-      { error: 'Batas unduhan tercapai. Coba lagi nanti.' },
-      {
-        status: 429,
-        headers: { 'Retry-After': String(limit.retryAfter ?? 60), 'Cache-Control': 'no-store' },
-      },
-    );
-  }
+  // Calls with the right secret share one larger budget. They come from the
+  // mastering app, so one of its users must not use up the others' quota.
+  const trusted = checkRateLimit(`youtube-audio:secret:${ip}`, rateLimitConfigs.youtubeAudioTrusted);
+  if (!trusted.success) return tooMany(trusted.retryAfter);
 
   let body: { url?: unknown };
   try {
