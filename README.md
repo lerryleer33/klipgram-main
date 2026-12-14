@@ -121,6 +121,8 @@ Buat berkas `.env.local` (lihat contoh pada `.env.example`):
 | `GEMINI_API_KEY` | Opsional | Kunci API Gemini apabila dijalankan pada lingkungan applet AI Studio. |
 | `DISABLE_HMR` | Opsional | Setel ke `"true"` hanya jika ingin mematikan *file watcher* HMR pada lingkungan editor terotomasi. |
 
+> **Deploy Docker Compose di Dokploy.** Tab *Environment* di Dokploy hanya menulis nilai ke berkas `.env` di sebelah `docker-compose.yml`; nilai itu **tidak** masuk ke kontainer dengan sendirinya. Setiap variabel harus dirujuk di blok `environment:` compose (`YOUTUBE_IMPORT_SECRET: ${YOUTUBE_IMPORT_SECRET:-}` dan seterusnya). Tanpa rujukan itu `/api/youtube/audio` menjawab `503` meskipun nilai sudah diisi di UI.
+
 ---
 
 ## Skrip Proyek

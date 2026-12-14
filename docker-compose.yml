@@ -17,9 +17,16 @@ services:
       HOSTNAME: 0.0.0.0
       # Optional runtime settings — set real values in Dokploy's Environment tab
       # (or via env_file) rather than committing secrets here.
+      # Dokploy writes the Environment tab to a .env file next to this file; a
+      # value reaches the container only when it is referenced here. Add every
+      # new variable to this list, or the app sees it as unset.
       APP_URL: ${APP_URL:-http://localhost:3000}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       INSTAGRAM_SESSION_ID: ${INSTAGRAM_SESSION_ID:-}
+      INSTAGRAM_COOKIE: ${INSTAGRAM_COOKIE:-}
+      TIKTOK_COOKIE: ${TIKTOK_COOKIE:-}
+      YOUTUBE_IMPORT_SECRET: ${YOUTUBE_IMPORT_SECRET:-}
+      YTDLP_COOKIES: ${YTDLP_COOKIES:-}
     healthcheck:
       test: ["CMD", "curl", "-sf", "http://127.0.0.1:3000/"]
       interval: 30s
