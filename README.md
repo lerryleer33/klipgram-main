@@ -149,7 +149,8 @@ Mengunduh audio satu video YouTube sebagai `m4a` (±128 kbps) memakai `yt-dlp` d
   { "url": "https://youtu.be/GdHyV01hXXQ" }
   ```
 - **Respons Sukses (`200 OK`):** berkas `audio/mp4` dengan `Content-Disposition: attachment; filename="youtube-<id>.m4a"`.
-- **Galat:** `401` secret salah, `400` link bukan YouTube, `413` audio lebih dari 150 MB, `499` unduhan dibatalkan, `502` yt-dlp gagal, `503` secret belum di-set.
+- **Batas per IP:** 20 unduhan per 10 menit (40 saat development). Kelebihan menjawab `429` dengan header `Retry-After`. Penghitung disimpan di memori kontainer, jadi restart menghapusnya. Semua panggilan dari aplikasi mastering datang dari satu IP keluar, jadi kuota ini dipakai bersama oleh pengguna aplikasi itu.
+- **Galat:** `401` secret salah, `400` link bukan YouTube, `413` audio lebih dari 150 MB, `429` batas per IP, `499` unduhan dibatalkan, `502` yt-dlp gagal, `503` secret belum di-set.
 
 ### 2. `POST /api/instagram`
 Mengekstrak metadata dan daftar media langsung dari tautan publik Instagram.

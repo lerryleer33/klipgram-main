@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import { timingSafeEqual } from 'node:crypto';
 import { runProcess } from '@/lib/runProcess';
 import { youtubeVideoId } from '@/lib/youtube';
+import { checkRateLimit, getClientIP, rateLimitConfigs } from '@/lib/rateLimit';
 
 /**
  * POST /api/youtube/audio — audio (m4a) of one YouTube video.
@@ -45,6 +46,18 @@ export async function POST(request: NextRequest) {
   }
   if (access === 'denied') {
     return NextResponse.json({ error: 'Secret tidak valid.' }, { status: 401 });
+  }
+
+  // The secret may leak, so each IP keeps its own small budget of downloads.
+  const limit = checkRateLimit(`youtube-audio:${getClientIP(request)}`, rateLimitConfigs.youtubeAudio);
+  if (!limit.success) {
+    return NextResponse.json(
+      { error: 'Batas unduhan tercapai. Coba lagi nanti.' },
+      {
+        status: 429,
+        headers: { 'Retry-After': String(limit.retryAfter ?? 60), 'Cache-Control': 'no-store' },
+      },
+    );
   }
 
   let body: { url?: unknown };
